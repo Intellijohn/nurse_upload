@@ -38,6 +38,17 @@ Before enabling live uploads:
 4. For an authorized release use the Workers build command settings with no frontend build step and deploy command `npx wrangler deploy` from the repository root. Do not override the configuration with a static-only assets command. Check the production Worker is named `nurse-upload`, with the `IMAGES` binding and runtime secret present. No browser-side Azure keys or Azure CORS changes are needed.
 5. From an authorized browser, GET `/api/photos` should return JSON with HTTP 405. A 404 or an HTML site page indicates the Worker route is missing. For an approved end-to-end check submit a synthetic image with a unique synthetic ID and verify the matching private blob. Expect HTTP 201 with `{"saved":true}` only after [Azure Put Blob](https://learn.microsoft.com/en-us/rest/api/storageservices/put-blob) returns 201 and an ETag. HTTP 503 indicates missing bindings or configuration, 422 indicates image processing failed, and 502 indicates an unconfirmed storage write. Check for the blob before retrying.
 
+### Runtime configuration errors
+
+For HTTP 503, check the production Worker under Settings → Variables and Secrets and Bindings. Do not share secret values.
+
+| Code | Check |
+|---|---|
+| U01 | The Images binding must be named `IMAGES`. |
+| U02 | The container variable must be `nurse-upload`. |
+| U03 | The runtime secret `AZURE_STORAGE_CONNECTION_STRING` is absent or empty. Build variables and GitHub secrets are separate. |
+| U04 | Check the connection string format and target. Supply only the connection string value, without an environment variable assignment. |
+
 ## Local Azure Blob Storage setup
 
 These are future setup steps requiring approval. The app never reads the reference project's environment files.

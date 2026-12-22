@@ -74,6 +74,21 @@ test('Worker rejects cross-origin, malformed, oversized or misconfigured uploads
   assert.equal(writes, 0)
 })
 
+test('configuration support codes identify the missing binding without echoing values', async () => {
+  for (const [overrides, code] of [
+    [{ IMAGES: undefined }, 'U01'],
+    [{ AZURE_STORAGE_CONTAINER: 'private-container' }, 'U02'],
+    [{ AZURE_STORAGE_CONNECTION_STRING: undefined }, 'U03'],
+    [{ AZURE_STORAGE_CONNECTION_STRING: 'private-input' }, 'U04'],
+  ]) {
+    const result = await handleRequest(request(), { ...env, ...overrides }, () => assert.fail())
+    assert.equal(result.status, 503)
+    const text = await result.text()
+    assert.ok(text.includes(code))
+    assert.doesNotMatch(text, /private-|00Test|AccountKey/)
+  }
+})
+
 test('Worker protects SAS and patient details and requires a confirmed Azure receipt', async () => {
   const sas = { ...env, AZURE_STORAGE_CONNECTION_STRING: 'BlobEndpoint=https://queryamala.blob.core.windows.net/;SharedAccessSignature=sv=test&sig=mock' }
   for (const status of [201, 403, 409, 0]) {

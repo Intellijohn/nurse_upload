@@ -69,8 +69,16 @@ async function upload(request, env, send) {
   if (request.method !== 'POST') return reply(405, 'Use POST to submit a photo.')
   if (url.protocol !== 'https:' || request.headers.get('origin') !== url.origin ||
       request.headers.get('x-photo-upload') !== '1') return reply(403, 'Open the upload page and try again.')
+  // Stable support codes only. Never echo configuration values or provider errors.
+  if (!env.IMAGES) return reply(503, 'Upload service configuration is incomplete (U01).')
+  if (env.AZURE_STORAGE_CONTAINER?.trim() !== 'nurse-upload') {
+    return reply(503, 'Upload service configuration is incomplete (U02).')
+  }
+  if (!env.AZURE_STORAGE_CONNECTION_STRING?.trim()) {
+    return reply(503, 'Upload service configuration is incomplete (U03).')
+  }
   const config = storageConfig(env)
-  if (!config || !env.IMAGES) return reply(503, 'Upload service configuration is incomplete.')
+  if (!config) return reply(503, 'Upload service configuration is invalid (U04).')
   const contentType = request.headers.get('content-type') || ''
   if (!request.body || !/^multipart\/form-data;/i.test(contentType)) return reply(400, 'Expected a patient ID and photo.')
   const tooLarge = () => reply(413, 'Choose a photo up to 10 MB.')

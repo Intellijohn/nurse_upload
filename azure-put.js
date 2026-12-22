@@ -7,9 +7,11 @@ const container = 'nurse-upload'
 
 // The Worker only needs one Azure REST operation. Never follow redirects with credentials.
 export function storageConfig(env) {
-  if (env.AZURE_STORAGE_CONTAINER !== container || !env.AZURE_STORAGE_CONNECTION_STRING) return null
+  if (env.AZURE_STORAGE_CONTAINER?.trim() !== container || !env.AZURE_STORAGE_CONNECTION_STRING) return null
+  // Some dashboards preserve quotes copied from a dotenv file.
+  const value = env.AZURE_STORAGE_CONNECTION_STRING.trim().replace(/^(['"])(.*)\1$/, '$2')
   const fields = new Map()
-  for (const part of env.AZURE_STORAGE_CONNECTION_STRING.split(';')) {
+  for (const part of value.split(';')) {
     if (!part.trim()) continue
     const split = part.indexOf('=')
     const name = part.slice(0, split).trim().toLowerCase()
