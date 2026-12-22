@@ -1,0 +1,17 @@
+{
+  "name": "nurse-upload",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "start:azure": "node server.js --azure",
+    "test": "node --check public/app.js && node --test"
+  },
+  "dependencies": {
+    "@azure/storage-blob": "12.34.0",
+    "sharp": "0.34.5"
+  }
+}

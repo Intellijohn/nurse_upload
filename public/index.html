@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Photo upload · Welcare Hospital</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="row">
+        <img class="logo" src="/welcare-logo.png" alt="Welcare Hospital">
+        <span class="desk">Nursing desk</span>
+      </div>
+      <div id="intro">
+        <h1>Upload a photo</h1>
+        <p>Check the patient ID and photo before submitting.</p>
+      </div>
+    </div>
+  </header>
+  <main>
+  <section class="wrap" id="upload">
+    <label for="patientId">Patient ID</label>
+    <input id="patientId" type="text" required autocomplete="off" autocapitalize="off"
+      spellcheck="false" autocorrect="off" aria-describedby="idHint" placeholder="Enter patient ID">
+    <p id="idHint">1–32 letters or digits. Hyphens are allowed between groups.</p>
+    <input type="file" id="file" hidden accept="image/jpeg,image/png,image/webp">
+    <button id="choose" type="button">
+      <span id="empty">
+        <svg class="photo" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="3" y="5" width="26" height="22" rx="4"/>
+          <circle cx="11" cy="12" r="2.5"/>
+          <path d="m5 25 7-7 4 4 7-8 6 6"/>
+        </svg>
+        <strong>Choose photo</strong>
+        <span>or drag and drop it here</span>
+      </span>
+      <img id="preview" alt="Selected photo preview" hidden>
+    </button>
+    <div class="row" id="details" hidden>
+      <span id="name"></span>
+      <button id="remove" type="button">Remove</button>
+    </div>
+    <p class="hint">JPEG, PNG or WebP · Up to 10 MB and 25 megapixels</p>
+    <button id="save" type="button" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/>
+      </svg>
+      <span id="label">Submit</span>
+    </button>
+    <p id="status" role="status"></p>
+  </section>
+  <section class="wrap" id="success" aria-labelledby="uploaded" hidden>
+    <svg class="check" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m5 12 5 5L20 7"/>
+    </svg>
+    <h1 id="uploaded" tabindex="-1">Uploaded</h1>
+    <p>The photo has been saved successfully.</p>
+    <button id="startNew" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+      Start New
+    </button>
+  </section>
+  </main>
+</body>
+</html>
