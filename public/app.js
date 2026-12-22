@@ -120,6 +120,11 @@ save.onclick = async () => {
       headers: { 'X-Photo-Upload': '1' },
       body,
     })
+    if (response.status === 413) return message('Upload too large. Choose a smaller photo.', true)
+    if (response.status === 404 || response.status === 405 ||
+        !response.headers.get('content-type')?.includes('application/json')) {
+      return message('The upload service is unavailable. Contact your administrator before retrying.', true)
+    }
     const result = await response.json()
     if (response.status !== 201 || result.saved !== true) {
       return message(result.error || 'Could not confirm the save. Please try again.', true)
@@ -128,7 +133,7 @@ save.onclick = async () => {
     patientId.value = ''
     showUploaded(true)
   } catch {
-    message('Could not confirm the save. Check your connection and try again.', true)
+    message('Upload unconfirmed. Check your connection and confirm the photo was not saved before retrying.', true)
   } finally {
     patientId.disabled = choose.disabled = remove.disabled = false
     updateSave()

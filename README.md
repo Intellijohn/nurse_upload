@@ -4,7 +4,7 @@ Run commands from `nurse_upload` with Node.js 22 or newer. The app is independen
 
 ## Local preview
 
-The default mode ignores Azure settings. No package installation is needed for preview or mock tests.
+The default mode ignores Azure settings. The preview needs no packages. Install project dependencies before running the full test suite.
 
 ```sh
 node server.js
@@ -26,7 +26,19 @@ Both the browser and server require 1–32 ASCII letters or digits with optional
 
 The validated patient ID prefix is the only patient association for new uploads. The app sends no custom blob metadata or tags and requires no patient encryption key. Image metadata stripping still runs before the upload. Existing blobs, including any legacy encrypted metadata, are unchanged. Any separate reader that needs to decrypt legacy metadata still requires the original key.
 
-## Azure Blob Storage setup
+## Cloudflare Workers
+
+Use the repository root as the Workers project root. The Worker entry point is `worker.js`. The configuration in `wrangler.jsonc` routes `/api/*` through the Worker and serves only `public/` as assets. A static-only deployment cannot process uploads. The loopback Node server is a separate local entry point.
+
+Before enabling live uploads:
+
+1. Restrict the site and API to approved staff using [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) or an equivalent authenticated gateway. Cover every public hostname and preview URL. The Worker checks the browser origin and request header but cannot authenticate staff by itself. Protect against abuse with appropriate rate limits. Review patient-data processing, access, retention, and logging controls before using patient photos.
+2. Confirm approval for the [Cloudflare Images binding](https://developers.cloudflare.com/images/optimization/binding/), including transformation charges. It receives the original image bytes. The Worker checks dimensions, rejects animated PNG/WebP and re-encodes with Images instead of native Sharp. It rejects output with detected EXIF, XMP or textual metadata. The two encoders can produce different files, particularly WebP. Confirm quality and orientation with synthetic samples. No Images library or public photo URL is needed.
+3. Set the **runtime secret** `AZURE_STORAGE_CONNECTION_STRING` on the production Worker. A build-only secret is unavailable to requests. The Worker accepts a standard Shared Key connection string for `queryamala` or the explicit HTTPS BlobEndpoint for that account with a scoped SharedAccessSignature. Prefer a scoped, time-limited credential that permits creating blobs. `AZURE_STORAGE_CONTAINER` is set to `nurse-upload` in Wrangler. Keep credentials and request bodies out of logs. Azure paths include patient IDs.
+4. For an authorized release use the Workers build command settings with no frontend build step and deploy command `npx wrangler deploy` from the repository root. Do not override the configuration with a static-only assets command. Check the production Worker is named `nurse-upload`, with the `IMAGES` binding and runtime secret present. No browser-side Azure keys or Azure CORS changes are needed.
+5. From an authorized browser, GET `/api/photos` should return JSON with HTTP 405. A 404 or an HTML site page indicates the Worker route is missing. For an approved end-to-end check submit a synthetic image with a unique synthetic ID and verify the matching private blob. Expect HTTP 201 with `{"saved":true}` only after [Azure Put Blob](https://learn.microsoft.com/en-us/rest/api/storageservices/put-blob) returns 201 and an ETag. HTTP 503 indicates missing bindings or configuration, 422 indicates image processing failed, and 502 indicates an unconfirmed storage write. Check for the blob before retrying.
+
+## Local Azure Blob Storage setup
 
 These are future setup steps requiring approval. The app never reads the reference project's environment files.
 

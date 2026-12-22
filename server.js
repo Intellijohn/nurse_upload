@@ -1,3 +1,4 @@
+import { limit, requestLimit, validateFields } from './photo.js'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
@@ -9,8 +10,6 @@ const assets = new Map([
   ['/style.css', 'text/css'],
   ['/welcare-logo.png', 'image/png'],
 ])
-const limit = 10 * 1024 * 1024
-const requestLimit = limit + 4096 // Multipart framing and ID
 
 export async function openContainer(env, loadSdk = () => import('@azure/storage-blob')) {
   const connection = env.AZURE_STORAGE_CONNECTION_STRING
@@ -33,19 +32,6 @@ export async function preparePhoto(sharp, bytes, type) {
   if (format === 'webp') image.webp({ lossless: true })
   if (format === 'png') image.png()
   return image.toBuffer()
-}
-
-function detectImage(bytes) {
-  if (bytes.length >= 24 && bytes.readUInt32LE(4) === bytes.length - 8 &&
-      bytes.toString('latin1', 0, 4) === 'RIFF' &&
-      ['WEBPVP8 ', 'WEBPVP8L', 'WEBPVP8X'].includes(bytes.toString('latin1', 8, 16))) {
-    return 'image/webp'
-  }
-  if (bytes.length >= 45 && bytes.toString('hex', 0, 8) === '89504e470d0a1a0a' &&
-      bytes.toString('latin1', 12, 16) === 'IHDR' &&
-      bytes.toString('latin1', bytes.length - 8, bytes.length - 4) === 'IEND') return 'image/png'
-  if (bytes.length >= 12 && bytes.toString('hex', 0, 3) === 'ffd8ff' &&
-      bytes.readUInt16BE(bytes.length - 2) === 0xffd9) return 'image/jpeg'
 }
 
 async function upload(req, res, container, sharp) {
@@ -75,19 +61,8 @@ async function upload(req, res, container, sharp) {
   } catch {
     return reply(400, { error: 'Invalid upload.' })
   }
-  const id = fields.get('patientId')
-  const file = fields.get('photo')
-  if (typeof id !== 'string' || id.length > 32 || !/^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/.test(id)) {
-    return reply(400, { error: 'Enter a valid patient ID.' })
-  }
-  if (!(file instanceof File) || Array.from(fields.keys()).length !== 2) {
-    return reply(400, { error: 'Send one patient ID and one photo.' })
-  }
-  if (file.size > limit) return tooLarge()
-  const bytes = Buffer.from(await file.arrayBuffer())
-  const type = detectImage(bytes)
-  if (!type) return reply(415, { error: 'Unrecognized or incomplete image. Retake it or export a JPEG, PNG or WebP copy.' })
-  if (type !== file.type) return reply(415, { error: 'The file type does not match the image data. Export a fresh JPEG, PNG or WebP copy.' })
+  const { id, bytes, type, status, error } = await validateFields(fields)
+  if (error) return reply(status, { error })
   if (!container || !sharp) return reply(503, { error: 'Storage is unavailable. Contact your administrator.' })
   let photo
   try {

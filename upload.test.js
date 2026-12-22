@@ -339,6 +339,22 @@ test('file picker enforces format, byte and pixel limits', async () => {
   assert.equal(preview.hidden, true)
 })
 
+test('missing Worker route or HTML fallback keeps the form and reports service unavailable', async () => {
+  for (const statusCode of [200, 404, 405]) {
+    const { file, save, patientId, status, preview, success } = await loadPage(async () =>
+      new Response('<html>site</html>', { status: statusCode, headers: { 'Content-Type': 'text/html' } }))
+    patientId.value = syntheticId
+    file.files = [new File([png], 'test.png', { type: 'image/png' })]
+    await file.onchange()
+    await save.onclick()
+    assert.match(status.textContent, /service is unavailable/)
+    assert.equal(success.hidden, true)
+    assert.equal(preview.hidden, false)
+    assert.equal(save.disabled, false)
+    URL.revokeObjectURL(preview.src)
+  }
+})
+
 test('preview, failed save, retry and cleanup with simulated DOM and network', async () => {
   const photo = new File([png], syntheticId + '.png', { type: 'image/png' })
   let requests = 0
