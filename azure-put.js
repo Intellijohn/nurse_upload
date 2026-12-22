@@ -59,9 +59,12 @@ export async function putPhoto(config, blobName, type, bytes, send = fetch) {
     headers.Authorization = 'SharedKey ' + account + ':' + signature
   }
   const url = endpoint + path + (config.sas ? '?' + config.sas : '')
+  // At this Worker's compatibility date, redirect: 'error' rejects before sending.
+  // Manual never follows Location. Only a direct 201 with an ETag counts.
   const response = await send(url, {
-    method: 'PUT', body: bytes, headers, redirect: 'error', signal: AbortSignal.timeout(60000),
+    method: 'PUT', body: bytes, headers, redirect: 'manual', signal: AbortSignal.timeout(60000),
   })
-  await response.body?.cancel()
-  return response.status === 201 && Boolean(response.headers.get('etag'))
+  const confirmed = response.status === 201 && Boolean(response.headers.get('etag'))
+  await response.body?.cancel().catch(() => {})
+  return confirmed
 }

@@ -46,7 +46,7 @@ test('Worker submits a create-only block blob signed consistently with the Azure
   assert.match(url, /^https:\/\/queryamala\.blob\.core\.windows\.net\/nurse-upload\/00Test-1\/[a-f0-9-]{36}\.png$/)
   assert.equal(headers['If-None-Match'], '*')
   assert.equal(method, 'PUT')
-  assert.equal(redirect, 'error')
+  assert.equal(redirect, 'manual')
   const sdkHeaders = new Headers(headers)
   sdkHeaders.delete('Authorization')
   sdkHeaders.headersArray = () => Array.from(sdkHeaders, ([name, value]) => ({ name, value }))
@@ -54,6 +54,18 @@ test('Worker submits a create-only block blob signed consistently with the Azure
   const policy = new StorageSharedKeyCredentialPolicy({}, {}, credential)
   await policy.signRequest({ url, headers: sdkHeaders, body, method })
   assert.equal(headers.Authorization, sdkHeaders.get('Authorization'))
+})
+
+test('Worker never follows an Azure redirect or accepts it as success', async () => {
+  const calls = []
+  const response = await handleRequest(request(), env, async (url, options) => {
+    calls.push({ url, redirect: options.redirect })
+    return new Response(null, { status: 307, headers: { Location: 'https://other.invalid/', ETag: 'mock' } })
+  })
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].redirect, 'manual')
+  assert.equal(response.status, 502)
+  assert.doesNotMatch(await response.text(), /other.invalid|00Test|queryamala/)
 })
 
 test('Worker rejects cross-origin, malformed, oversized or misconfigured uploads before PUT', async () => {
